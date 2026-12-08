@@ -37,6 +37,12 @@ const DEMO_SAMPLES = [
     name: 'Cardboard Box',
     src: './samples/cardboard-box.jpg',
   },
+  {
+    id: 'botox-humour',
+    name: 'Botox (Bonus)',
+    src: './samples/botox-humour.jpg',
+    isBonus: true,
+  },
 ];
 
 // DOM References
@@ -237,7 +243,7 @@ function renderDemoSamples() {
   DEMO_SAMPLES.forEach((sample) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'sample-card';
+    btn.className = sample.isBonus ? 'sample-card bonus-card' : 'sample-card';
     btn.dataset.sampleId = sample.id;
     btn.setAttribute('aria-label', `Classify ${sample.name}`);
 
@@ -256,6 +262,13 @@ function renderDemoSamples() {
     thumbWrap.appendChild(img);
     btn.appendChild(thumbWrap);
     btn.appendChild(label);
+
+    if (sample.isBonus) {
+      const tag = document.createElement('em');
+      tag.className = 'bonus-tag';
+      tag.textContent = 'Humour Easter Egg';
+      btn.appendChild(tag);
+    }
 
     btn.addEventListener('click', (e) => {
       e.stopPropagation();

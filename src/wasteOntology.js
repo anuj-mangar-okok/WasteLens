@@ -321,6 +321,30 @@ export const MATERIAL_RULES = [
       resourceStat: 'Isolating multi-layer wrappers & foam prevents entire bales of Blue recyclables from landfill rejection'
     },
     reuseIdea: 'Clean ceramic mugs work great as succulent planters; reuse clean foam packing peanuts for shipping fragile items.'
+  },
+
+  // 10. Bonus Humour Easter Egg — Botox (Biodegradable Protein)
+  {
+    id: 'botox-humour',
+    category: 'biodegradable',
+    materialType: 'Biodegradable — Botulinum Protein (Bonus Easter Egg)',
+    weight: 1.0,
+    binOverrideName: 'Biological Breakdown (3–6 Months Naturally!)',
+    binOverrideSubtitle: 'Organic Protein Complex — Humour Demo Sample',
+    safetyWarning: 'Plot twist: Botulinum toxin is a natural protein that biodegrades, NOT the plastic syringe — real needles always go in a Red/Black Medical Sharps container!',
+    keywords: ['botox'],
+    disposalSteps: [
+      'Botox (botulinum toxin) is an organic protein complex that enzymatically breaks down in 3–6 months — zero landfill persistence.',
+      'Dispose of the actual empty syringe or medical vial in a certified Red/Black Medical Sharps container (never regular trash or Blue recycling).',
+      'Schedule your next "biological refresh" in ~4 months when forehead wrinkles start returning.'
+    ],
+    ecoImpact: {
+      decomposition: '3–6 months of natural enzymatic breakdown (until wrinkles start coming back)',
+      co2SavedKg: 0.05,
+      co2Label: '0.05 kg CO₂e (mostly saved facial expressions)',
+      resourceStat: '100% biological peptide breakdown — zero microplastics (excluding the syringe!)'
+    },
+    reuseIdea: 'Do not reuse medical vials — instead, repurpose that extra smoothness into a calm poker face when someone throws a lithium battery in the Blue recycling bin!'
   }
 ];
 
@@ -521,6 +545,21 @@ export function mapDetectionsToWaste(predictions, colorHint = null, sourceName =
     fullLabel: p.className,
     confidence: Math.round(p.probability * 1000) / 10,
   }));
+
+  // Playful Bonus Easter Egg for the Botox sample
+  if (sourceName && sourceName.toLowerCase().includes('botox')) {
+    const botoxRule = getRuleById('botox-humour');
+    return buildResultFromRule(botoxRule, {
+      distribution: { biodegradable: 91.5, recyclable: 2.0, 'non-recyclable': 6.5 },
+      rawDetections,
+      topProbability,
+      isLowConfidence: false,
+      isUnrecognized: false,
+      assistedByMetadata: false,
+      metadataToken: null,
+      confirmedRuleId: null,
+    });
+  }
 
   // Non-waste / graphic / unrecognized object guardrail
   const topLabel = (predictions[0]?.className || '').toLowerCase();
