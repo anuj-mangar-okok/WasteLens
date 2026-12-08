@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WasteLens — AI-Based Waste Classification System</title>
+
+  <!-- Fonts: Plus Jakarta Sans + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./styles.css" />
+
+  <!-- TensorFlow.js & MobileNet v2 (100% Client-Side Browser AI) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <!-- Living Frutiger Aero Atmospheric Background -->
+  <div class="aero-atmosphere" aria-hidden="true">
+    <div class="aurora-rays"></div>
+    <div class="sun-flare"></div>
+    <div class="bokeh-layer" id="bokehLayer"></div>
+    <div class="bubble-layer" id="bubbleLayer"></div>
+    <div class="snow-layer" id="snowLayer"></div>
+    <div class="horizon-waves">
+      <svg viewBox="0 0 1440 240" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="waveBack" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22" />
+            <stop offset="50%" stop-color="#34d399" stop-opacity="0.20" />
+            <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.26" />
+          </linearGradient>
+          <linearGradient id="waveFront" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.52" />
+            <stop offset="55%" stop-color="#bae6fd" stop-opacity="0.38" />
+            <stop offset="100%" stop-color="#6ee7b7" stop-opacity="0.30" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M0,120 C240,40 480,180 760,112 C1020,50 1240,150 1440,86 L1440,240 L0,240 Z"
+          fill="url(#waveBack)"
+        />
+        <path
+          d="M0,164 C300,96 560,210 860,145 C1120,88 1290,170 1440,130 L1440,240 L0,240 Z"
+          fill="url(#waveFront)"
+        />
+      </svg>
+    </div>
+    <!-- Subtle Winter Snow Accumulation Along Bottom Edge -->
+    <div class="snow-accumulation">
+      <svg viewBox="0 0 1440 80" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="snowBankBack" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72" />
+            <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.88" />
+          </linearGradient>
+          <linearGradient id="snowBankFront" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96" />
+            <stop offset="100%" stop-color="#f0f9ff" stop-opacity="0.98" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M0,48 C140,24 260,54 420,38 C590,22 720,56 910,34 C1090,14 1260,50 1440,30 L1440,80 L0,80 Z"
+          fill="url(#snowBankBack)"
+        />
+        <path
+          d="M0,60 C180,40 320,66 520,50 C700,36 860,64 1060,46 C1230,30 1340,58 1440,48 L1440,80 L0,80 Z"
+          fill="url(#snowBankFront)"
+        />
+      </svg>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Floating Pill Header -->
+    <header class="top-header">
+      <div class="brand-cluster">
+        <div class="crystal-orb-emblem" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+            <path
+              d="M25.5 6.5C16.2 6.5 9.8 11.4 8.2 21.8C13.8 22.8 20.6 19.6 24.1 13.8C25.3 11.7 25.8 9.1 25.5 6.5Z"
+              fill="#FFFFFF"
+              fill-opacity="0.94"
+            />
+            <path
+              d="M7.5 24.5C10.5 18.8 15.2 14.5 21.5 11.2"
+              stroke="#047857"
+              stroke-width="2.2"
+              stroke-linecap="round"
+            />
+            <circle cx="11" cy="10" r="2.2" fill="#FFFFFF" fill-opacity="0.7" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>WasteLens — AI-Based Waste Classification System</h1>
+          <p>Real-Time Client-Side Computer Vision &amp; Smart Material Ontology</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="engine-pill" id="enginePill" aria-live="polite">
+          <div class="engine-pill-row">
+            <span class="status-orb" id="statusOrb"></span>
+            <span id="engineStatusText">Neural Engine: Warming MobileNet v2...</span>
+          </div>
+          <div class="model-progress-track" id="modelProgressTrack">
+            <div class="model-progress-fill" id="modelProgressFill"></div>
+          </div>
+        </div>
+
+        <button
+          class="aqua-btn glass-light chime-btn"
+          id="chimeToggleBtn"
+          type="button"
+          aria-pressed="false"
+          title="Toggle soft glass-water marimba chime on scan completion"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" id="muteCross1" />
+            <line x1="17" y1="9" x2="23" y2="15" id="muteCross2" />
+          </svg>
+          <span id="chimeLabel">Aero Chime: Off</span>
+        </button>
+
+        <button class="aqua-btn" id="openHowItWorksBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          How the AI Works
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Workspace -->
+    <main class="workspace-grid">
+      <!-- Left Column: Aero Dropzone, Hydro-Optic Viewport & Demo Samples -->
+      <section class="aero-glass panel-card" aria-label="Waste Image Input">
+        <div class="section-heading">
+          <h2 class="section-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            Optical Input &amp; Hydro-Scan
+          </h2>
+          <span class="section-tag">100% On-Device Vision</span>
+        </div>
+
+        <!-- Aero Dropzone -->
+        <div
+          class="dropzone-stage"
+          id="dropzoneStage"
+          role="button"
+          tabindex="0"
+          aria-label="Drop a waste item image or click to browse"
+        >
+          <input
+            type="file"
+            id="fileInput"
+            accept="image/jpeg,image/png,image/webp,image/*"
+            hidden
+          />
+
+          <!-- Empty State -->
+          <div class="dropzone-empty" id="dropzoneEmpty">
+            <div class="upload-cloud-icon" aria-hidden="true">
+              <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
+                <path
+                  d="M36 33H14.5C10.36 33 7 29.64 7 25.5C7 21.74 9.78 18.63 13.39 18.09C14.77 13.43 19.08 10 24.2 10C30.44 10 35.5 15.06 35.5 21.3C35.5 21.6 35.48 21.9 35.45 22.19C38.6 22.84 41 25.63 41 29C41 31.21 38.76 33 36 33Z"
+                  fill="url(#cloudGrad)"
+                  stroke="#0284c7"
+                  stroke-width="2"
+                />
+                <path
+                  d="M24 36V22M24 22L19 27M24 22L29 27"
+                  stroke="#059669"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <defs>
+                  <linearGradient id="cloudGrad" x1="24" y1="10" x2="24" y2="33" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#FFFFFF" />
+                    <stop offset="1" stop-color="#BAE6FD" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+            <h3>Drop waste photo for instant AI sorting</h3>
+            <p>
+              Drag &amp; drop any image here, browse from disk, or tap a 1-click demo sample below.
+            </p>
+            <div class="dropzone-actions">
+              <button class="aqua-btn emerald" id="browseFileBtn" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="4" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <polyline points="21 15 16 10 5 21" />
+                </svg>
+                Choose Image File
+              </button>
+            </div>
+            <div class="file-format-hint">Supports JPG, PNG, WEBP • Zero cloud upload</div>
+          </div>
+
+          <!-- Active Image Viewport (Hidden until image selected) -->
+          <div id="activeViewportWrap" style="display: none; width: 100%;">
+            <div class="hydro-viewport specular-sheen" id="hydroViewport">
+              <img
+                id="activePreviewImg"
+                alt="Selected waste item for AI classification"
+                crossorigin="anonymous"
+              />
+              <div class="scan-overlay" aria-hidden="true">
+                <div class="scan-grid"></div>
+                <div class="scan-beam"></div>
+                <div class="micro-bubble" style="left: 16%; width: 10px; height: 10px; animation-delay: 0.05s;"></div>
+                <div class="micro-bubble" style="left: 34%; width: 14px; height: 14px; animation-delay: 0.35s;"></div>
+                <div class="micro-bubble" style="left: 58%; width: 8px; height: 8px; animation-delay: 0.18s;"></div>
+                <div class="micro-bubble" style="left: 78%; width: 12px; height: 12px; animation-delay: 0.52s;"></div>
+                <div class="scan-badge-live">
+                  <span class="status-orb"></span>
+                  HYDRO-OPTIC CNN SCANNING...
+                </div>
+              </div>
+            </div>
+
+            <div class="viewport-toolbar">
+              <span class="active-item-name" id="activeItemName">Ready</span>
+              <div style="display: flex; gap: 8px;">
+                <button class="aqua-btn glass-light" id="replaceImageBtn" type="button" style="padding: 7px 14px; font-size: 0.77rem;">
+                  Upload Another
+                </button>
+                <button class="aqua-btn" id="rescanBtn" type="button" style="padding: 7px 14px; font-size: 0.77rem;">
+                  Re-Scan
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- One-Click Demo Samples Strip -->
+        <div class="samples-block">
+          <div class="samples-label">
+            <span>One-Click Demo Samples</span>
+            <span class="mono" style="font-size: 0.72rem; color: #0284c7;">6 LIVE TEST ITEMS</span>
+          </div>
+          <div class="samples-grid" id="samplesGrid"></div>
+        </div>
+      </section>
+
+      <!-- Right Column: Interactive Classification & Disposal Results Panel -->
+      <section class="aero-glass panel-card results-panel" aria-label="AI Classification & Disposal Guidance">
+        <div class="section-heading">
+          <h2 class="section-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z" />
+              <path d="M2 17l10 5 10-5" />
+              <path d="M2 12l10 5 10-5" />
+            </svg>
+            Waste Intelligence &amp; Disposal Guide
+          </h2>
+          <span class="section-tag mono" id="backendTag">WEBGL • 224×224×3</span>
+        </div>
+
+        <!-- Standby State -->
+        <div class="standby-state" id="standbyState">
+          <div class="standby-globe" aria-hidden="true">
+            <svg width="50" height="50" viewBox="0 0 48 48" fill="none">
+              <circle cx="24" cy="24" r="16" stroke="#ffffff" stroke-width="2.4" fill="rgba(255,255,255,0.22)" />
+              <path d="M16 26C19 20 26 16 33 17C31 25 25 31 18 31C16.8 29.5 16 27.9 16 26Z" fill="#ffffff" fill-opacity="0.92" />
+              <path d="M16 32C19 28 23 24 28 21" stroke="#047857" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <h3>Awaiting Optical Sample</h3>
+          <p>
+            Select any of the 6 one-click waste samples or drop your own photo. TensorFlow.js MobileNet will analyze material cues and route it through our 9-stream precision ontology.
+          </p>
+          <div class="standby-pillars">
+            <span class="pillar-chip" style="color: #047857;">● Biodegradable</span>
+            <span class="pillar-chip" style="color: #0369a1;">● Recyclable</span>
+            <span class="pillar-chip" style="color: #c2410c;">● Non-Recyclable / Hazardous</span>
+          </div>
+        </div>
+
+        <!-- Scanning State -->
+        <div class="scanning-state" id="scanningState" style="display: none;">
+          <div class="aero-spinner" aria-hidden="true"></div>
+          <h3 style="margin: 0; font-size: 1.12rem; font-weight: 800;">Analyzing Tensor Embeddings...</h3>
+          <p class="mono" style="margin: 0; font-size: 0.8rem; color: #0284c7;">
+            MobileNet v2 [224×224×3] → 9-Stream Material Ontology
+          </p>
+        </div>
+
+        <!-- Results State -->
+        <div class="results-content" id="resultsContent" style="display: none;">
+          <div class="result-hero">
+            <div class="badge-cluster">
+              <div class="category-badge-3d badge-bio specular-sheen" id="categoryBadge">
+                <span id="categoryBadgeIcon">●</span>
+                <span id="categoryBadgeText">BIODEGRADABLE</span>
+              </div>
+              <div class="uncertain-pill" id="uncertainBadge" style="display: none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                Uncertain Match — Verify Material
+              </div>
+              <div class="metadata-pill" id="metadataAssistBadge" style="display: none;">
+                Assisted by file metadata
+              </div>
+            </div>
+            <div class="inference-chip mono" id="inferenceTimeChip">42 ms</div>
+          </div>
+
+          <h3 class="material-title" id="materialTitle">Biodegradable — Produce, Peels &amp; Plant Scraps</h3>
+
+          <!-- Low-Confidence Quick Confirm Selector -->
+          <div class="quick-confirm-bar" id="quickConfirmBar" style="display: none;">
+            <div class="quick-confirm-head">
+              <span>Tap to Confirm Material</span>
+              <span class="mono" style="font-size: 0.68rem; color: #b45309;">Top CNN match &lt; 30%</span>
+            </div>
+            <div class="quick-confirm-pills" id="quickConfirmPills"></div>
+          </div>
+
+          <!-- Raw AI Vision Detections -->
+          <div class="raw-detections-box">
+            <div class="raw-detections-label">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" />
+              </svg>
+              Raw AI Vision Detections (MobileNet CNN)
+            </div>
+            <div class="raw-detections-list" id="rawDetectionsList"></div>
+          </div>
+
+          <!-- Animated Liquid-Fill Confidence Bars -->
+          <div class="confidence-section">
+            <div class="liquid-row">
+              <div class="liquid-row-head">
+                <span>Biodegradable</span>
+                <span class="mono" id="pctBio">0%</span>
+              </div>
+              <div class="liquid-tube">
+                <div class="liquid-fill bio" id="barBio"></div>
+              </div>
+            </div>
+
+            <div class="liquid-row">
+              <div class="liquid-row-head">
+                <span>Recyclable</span>
+                <span class="mono" id="pctRecyc">0%</span>
+              </div>
+              <div class="liquid-tube">
+                <div class="liquid-fill recyc" id="barRecyc"></div>
+              </div>
+            </div>
+
+            <div class="liquid-row">
+              <div class="liquid-row-head">
+                <span>Non-Recyclable / Hazardous</span>
+                <span class="mono" id="pctNonRecyc">0%</span>
+              </div>
+              <div class="liquid-tube">
+                <div class="liquid-fill nonrecyc" id="barNonRecyc"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive 3-Tab Disposal Guide -->
+          <div class="aero-tabs" role="tablist">
+            <button class="aero-tab-btn active" type="button" role="tab" data-tab="disposal" aria-selected="true">
+              Disposal Action
+            </button>
+            <button class="aero-tab-btn" type="button" role="tab" data-tab="impact" aria-selected="false">
+              Eco-Impact Metrics
+            </button>
+            <button class="aero-tab-btn" type="button" role="tab" data-tab="reuse" aria-selected="false">
+              Circular Reuse
+            </button>
+          </div>
+
+          <div class="tab-panel" id="tabPanelContent"></div>
+
+          <!-- Judge-Ready AI Pipeline Telemetry Footer -->
+          <div class="pipeline-telemetry mono" id="pipelineTelemetry">
+            AI Pipeline • Backend: WEBGL | Input Tensor: 224×224×3 | Inference: -- ms
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Clean-Future Impact Counter (Bottom Aero Taskbar / Dock) -->
+  <footer class="bottom-dock" aria-label="Session Impact Counter & History">
+    <div class="dock-metrics">
+      <div class="dock-stat">
+        <span>Items Sorted</span>
+        <strong class="mono" id="totalSortedCount">0</strong>
+      </div>
+      <div class="dock-stat">
+        <span>CO₂ Prevented</span>
+        <strong class="mono" id="totalCo2Saved" style="color: #059669;">0.00 kg</strong>
+      </div>
+      <div class="dock-breakdown">
+        <span class="dock-breakdown-label">Stream Breakdown</span>
+        <div class="breakdown-bar" title="Biodegradable / Recyclable / Non-Recyclable split">
+          <div class="seg-bio" id="segBio" style="width: 0%;"></div>
+          <div class="seg-recyc" id="segRecyc" style="width: 0%;"></div>
+          <div class="seg-nonrecyc" id="segNonRecyc" style="width: 0%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dock-history" id="dockHistory">
+      <span class="dock-empty-hint">Scanned items appear here for instant replay</span>
+    </div>
+  </footer>
+
+  <!-- "How the AI Works" Glossy Modal -->
+  <div class="modal-backdrop" id="howItWorksModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="aero-glass modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="modalTitle">WasteLens — AI-Based Waste Classification System</h2>
+          <p class="modal-subtitle">Real-Time Client-Side Computer Vision &amp; Smart Material Ontology</p>
+        </div>
+        <button class="aqua-btn glass-light" id="closeModalBtn" type="button" style="padding: 7px 14px;">
+          Close
+        </button>
+      </div>
+      <p style="margin: 0; font-size: 0.88rem; color: var(--ink-slate); line-height: 1.55;">
+        WasteLens executes deep computer vision inference directly inside your browser GPU/CPU via <strong>TensorFlow.js</strong> and <strong>MobileNet v2</strong> — zero external API keys, zero server latency, and complete privacy.
+      </p>
+
+      <div class="arch-flow">
+        <div class="arch-step">
+          <div class="arch-step-num mono">STAGE 01</div>
+          <h4>224×224×3 Tensor Prep</h4>
+          <p>Loaded images are verified (naturalWidth &gt; 0) and normalized into floating-point RGB tensors in WebGL memory.</p>
+        </div>
+        <div class="arch-step">
+          <div class="arch-step-num mono">STAGE 02</div>
+          <h4>MobileNet v2 CNN</h4>
+          <p>Depthwise-separable convolutional layers extract shape, texture, and specular cues to output top-K ImageNet probabilities.</p>
+        </div>
+        <div class="arch-step">
+          <div class="arch-step-num mono">STAGE 03</div>
+          <h4>9-Stream Ontology</h4>
+          <p>Detections route into 9 sub-materials with low-confidence (&lt;30%) guardrails, metadata hints, and 1-tap verification.</p>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end;">
+        <button class="aqua-btn emerald" id="modalDoneBtn" type="button">Got It — Start Sorting</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
