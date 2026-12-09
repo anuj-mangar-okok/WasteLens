@@ -47,6 +47,7 @@ const DEMO_SAMPLES = [
 
 // DOM References
 const bokehLayer = document.getElementById('bokehLayer');
+const sparkleLayer = document.getElementById('sparkleLayer');
 const bubbleLayer = document.getElementById('bubbleLayer');
 const snowLayer = document.getElementById('snowLayer');
 const statusOrb = document.getElementById('statusOrb');
@@ -111,6 +112,7 @@ const openHowItWorksBtn = document.getElementById('openHowItWorksBtn');
 const howItWorksModal = document.getElementById('howItWorksModal');
 const closeModalBtn = document.getElementById('closeModalBtn');
 const modalDoneBtn = document.getElementById('modalDoneBtn');
+const ecoBins = Array.from(document.querySelectorAll('#ecoBinsTrio .eco-bin'));
 
 // App State
 const state = {
@@ -208,10 +210,29 @@ function spawnAtmosphericEffects() {
   }
   bokehLayer.appendChild(bokehFrag);
 
-  // Winter Snowfall Effect (bigger soft snow chunks + crystal flakes, balanced density)
+  // Subtle Sky Star Sparkles
+  if (sparkleLayer) {
+    const sparkleFrag = document.createDocumentFragment();
+    for (let i = 0; i < 16; i++) {
+      const s = document.createElement('div');
+      s.className = 'sky-sparkle';
+      const size = 10 + Math.round(Math.random() * 12);
+      s.style.width = `${size}px`;
+      s.style.height = `${size}px`;
+      s.style.left = `${Math.round(Math.random() * 96)}%`;
+      s.style.top = `${Math.round(Math.random() * 82)}%`;
+      s.style.setProperty('--dur', `${(3.2 + Math.random() * 3.5).toFixed(1)}s`);
+      s.style.setProperty('--delay', `${(-Math.random() * 5).toFixed(1)}s`);
+      s.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2Z"/></svg>`;
+      sparkleFrag.appendChild(s);
+    }
+    sparkleLayer.appendChild(sparkleFrag);
+  }
+
+  // Winter Snowfall Effect (gentle soft snow chunks + crystal flakes)
   if (snowLayer) {
     const snowFrag = document.createDocumentFragment();
-    for (let i = 0; i < 68; i++) {
+    for (let i = 0; i < 36; i++) {
       const flake = document.createElement('div');
       const isCrystal = i % 4 === 0;
       flake.className = isCrystal ? 'aero-snow flake-crystal' : 'aero-snow';
@@ -466,6 +487,9 @@ function displayClassificationResult(result, recordInHistory = true, historyEntr
   if (result.isUnrecognized) {
     state.currentTab = 'disposal';
   }
+  ecoBins.forEach((bin) => {
+    bin.classList.toggle('active-bin', bin.dataset.bin === result.category);
+  });
   renderActiveTab();
   pipelineTelemetry.textContent = `AI Pipeline • Backend: ${backend} | Input Tensor: ${tensorShape} | Inference: ${inferenceMs} ms`;
 
@@ -696,8 +720,14 @@ function highlightHistoryThumb(historyId) {
   });
 }
 
+function isSupportedImageFile(file) {
+  if (!file) return false;
+  if (file.type && file.type.startsWith('image/')) return true;
+  return /\.(jpe?g|png|webp|gif|bmp|avif|jfif)$/i.test(file.name || '');
+}
+
 function handleSelectedFile(file) {
-  if (!file || !file.type.startsWith('image/')) {
+  if (!isSupportedImageFile(file)) {
     return;
   }
   const reader = new FileReader();
@@ -706,7 +736,45 @@ function handleSelectedFile(file) {
       loadAndAnalyzeImage(reader.result, file.name, null);
     }
   };
+  reader.onerror = () => {
+    const fallbackUrl = URL.createObjectURL(file);
+    loadAndAnalyzeImage(fallbackUrl, file.name, null);
+  };
   reader.readAsDataURL(file);
+}
+
+function extractDroppedImage(dataTransfer) {
+  if (!dataTransfer) return null;
+
+  // 1. Direct File from OS File Explorer / Desktop
+  if (dataTransfer.files && dataTransfer.files.length > 0) {
+    return { type: 'file', file: dataTransfer.files[0] };
+  }
+
+  // 2. DataTransferItem file fallback
+  if (dataTransfer.items && dataTransfer.items.length > 0) {
+    for (const item of Array.from(dataTransfer.items)) {
+      if (item.kind === 'file') {
+        const f = item.getAsFile();
+        if (f) return { type: 'file', file: f };
+      }
+    }
+  }
+
+  // 3. Dragged web image (from browser tab / Google Images)
+  const uri = dataTransfer.getData('text/uri-list') || dataTransfer.getData('text/plain') || '';
+  if (/^(https?:\/\/|data:image\/)/i.test(uri.trim())) {
+    const cleanUrl = uri.trim().split(/\r?\n/)[0];
+    return { type: 'url', url: cleanUrl, name: cleanUrl.split('/').pop()?.split('?')[0] || 'Dragged Image' };
+  }
+
+  const html = dataTransfer.getData('text/html') || '';
+  const match = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+  if (match && match[1]) {
+    return { type: 'url', url: match[1], name: match[1].split('/').pop()?.split('?')[0] || 'Dragged Image' };
+  }
+
+  return null;
 }
 
 function wireEvents() {
@@ -770,22 +838,51 @@ function wireEvents() {
     }
   });
 
-  ['dragenter', 'dragover'].forEach((evt) => {
-    dropzoneStage.addEventListener(evt, (e) => {
-      e.preventDefault();
-      dropzoneStage.classList.add('drag-over');
-    });
+  // Prevent browser from opening dropped files anywhere on the page
+  ['dragenter', 'dragover', 'drop'].forEach((evt) => {
+    window.addEventListener(evt, (e) => e.preventDefault(), false);
   });
 
-  ['dragleave', 'drop'].forEach((evt) => {
-    dropzoneStage.addEventListener(evt, (e) => {
-      e.preventDefault();
+  // Bulletproof drag-and-drop across uploadPanel & dropzoneStage
+  const uploadSection = document.getElementById('uploadPanel') || dropzoneStage;
+
+  const onDragEnterOrOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer) {
+      e.dataTransfer.dropEffect = 'copy';
+    }
+    dropzoneStage.classList.add('drag-over');
+  };
+
+  uploadSection.addEventListener('dragenter', onDragEnterOrOver, false);
+  uploadSection.addEventListener('dragover', onDragEnterOrOver, false);
+
+  uploadSection.addEventListener('dragleave', (e) => {
+    e.preventDefault();
+    if (!e.relatedTarget || !uploadSection.contains(e.relatedTarget)) {
       dropzoneStage.classList.remove('drag-over');
-    });
-  });
+    }
+  }, false);
 
-  dropzoneStage.addEventListener('drop', (e) => {
-    const file = e.dataTransfer?.files?.[0];
+  uploadSection.addEventListener('drop', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dropzoneStage.classList.remove('drag-over');
+    const dropped = extractDroppedImage(e.dataTransfer);
+    if (!dropped) return;
+    if (dropped.type === 'file') {
+      handleSelectedFile(dropped.file);
+    } else if (dropped.type === 'url') {
+      loadAndAnalyzeImage(dropped.url, dropped.name, null);
+    }
+  }, false);
+
+  // Also allow pasting an image from clipboard (Ctrl+V)
+  document.addEventListener('paste', (e) => {
+    const items = Array.from(e.clipboardData?.items || []);
+    const imgItem = items.find((it) => it.type.startsWith('image/'));
+    const file = imgItem?.getAsFile?.();
     if (file) {
       handleSelectedFile(file);
     }

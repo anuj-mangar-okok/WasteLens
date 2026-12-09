@@ -522,9 +522,10 @@ export function mapDetectionsToWaste(predictions, colorHint = null, sourceName =
   }
 
   const topProbability = predictions[0]?.probability ?? 0;
-  const isLowConfidence = topProbability < 0.30 || matchedKeywordCount === 0;
+  const isLowConfidence =
+    topProbability < 0.30 || matchedKeywordCount === 0 || matchedWasteMass < 0.14;
 
-  // Filename / Context Hint fallback when top confidence < 30% or unmatched
+  // Filename / Context Hint fallback when top confidence < 30% or waste match is weak
   let assistedByMetadata = false;
   let metadataToken = null;
   if (isLowConfidence && sourceName) {
@@ -574,8 +575,8 @@ export function mapDetectionsToWaste(predictions, colorHint = null, sourceName =
   if (
     !assistedByMetadata &&
     (matchedKeywordCount === 0 ||
-      matchedWasteMass < 0.05 ||
-      (isFlatGraphic && topProbability < 0.45 && matchedWasteMass < 0.12) ||
+      matchedWasteMass < 0.01 ||
+      (isFlatGraphic && topProbability < 0.45 && matchedWasteMass < 0.10) ||
       isNonWasteGraphicClass)
   ) {
     return {
