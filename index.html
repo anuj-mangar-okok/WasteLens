@@ -20,60 +20,12 @@
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js" crossorigin="anonymous"></script>
 </head>
 <body>
-  <!-- Living Frutiger Aero Atmospheric Background -->
+  <!-- Living Frutiger Aero Atmospheric Background (Exact Scenic Backdrop + Live Particles) -->
   <div class="aero-atmosphere" aria-hidden="true">
-    <div class="aurora-rays"></div>
-    <div class="sun-flare"></div>
     <div class="bokeh-layer" id="bokehLayer"></div>
+    <div class="sparkle-layer" id="sparkleLayer"></div>
     <div class="bubble-layer" id="bubbleLayer"></div>
     <div class="snow-layer" id="snowLayer"></div>
-    <div class="horizon-waves">
-      <svg viewBox="0 0 1440 240" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="waveBack" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22" />
-            <stop offset="50%" stop-color="#34d399" stop-opacity="0.20" />
-            <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.26" />
-          </linearGradient>
-          <linearGradient id="waveFront" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.52" />
-            <stop offset="55%" stop-color="#bae6fd" stop-opacity="0.38" />
-            <stop offset="100%" stop-color="#6ee7b7" stop-opacity="0.30" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M0,120 C240,40 480,180 760,112 C1020,50 1240,150 1440,86 L1440,240 L0,240 Z"
-          fill="url(#waveBack)"
-        />
-        <path
-          d="M0,164 C300,96 560,210 860,145 C1120,88 1290,170 1440,130 L1440,240 L0,240 Z"
-          fill="url(#waveFront)"
-        />
-      </svg>
-    </div>
-    <!-- Subtle Winter Snow Accumulation Along Bottom Edge -->
-    <div class="snow-accumulation">
-      <svg viewBox="0 0 1440 80" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="snowBankBack" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72" />
-            <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.88" />
-          </linearGradient>
-          <linearGradient id="snowBankFront" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96" />
-            <stop offset="100%" stop-color="#f0f9ff" stop-opacity="0.98" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M0,48 C140,24 260,54 420,38 C590,22 720,56 910,34 C1090,14 1260,50 1440,30 L1440,80 L0,80 Z"
-          fill="url(#snowBankBack)"
-        />
-        <path
-          d="M0,60 C180,40 320,66 520,50 C700,36 860,64 1060,46 C1230,30 1340,58 1440,48 L1440,80 L0,80 Z"
-          fill="url(#snowBankFront)"
-        />
-      </svg>
-    </div>
   </div>
 
   <div class="app-shell">
@@ -142,7 +94,7 @@
     <!-- Main Interactive Workspace -->
     <main class="workspace-grid">
       <!-- Left Column: Aero Dropzone, Hydro-Optic Viewport & Demo Samples -->
-      <section class="aero-glass panel-card" aria-label="Waste Image Input">
+      <section class="aero-glass panel-card" id="uploadPanel" aria-label="Waste Image Input">
         <div class="section-heading">
           <h2 class="section-title">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
@@ -210,6 +162,9 @@
               </button>
             </div>
             <div class="file-format-hint">Supports JPG, PNG, WEBP • Zero cloud upload</div>
+            <div class="drop-active-overlay empty-drop-overlay" aria-hidden="true">
+              <span>Drop image to scan</span>
+            </div>
           </div>
 
           <!-- Active Image Viewport (Hidden until image selected) -->
@@ -220,6 +175,9 @@
                 alt="Selected waste item for AI classification"
                 crossorigin="anonymous"
               />
+              <div class="drop-active-overlay" id="dropActiveOverlay" aria-hidden="true">
+                <span>Drop new image to classify</span>
+              </div>
               <div class="scan-overlay" aria-hidden="true">
                 <div class="scan-grid"></div>
                 <div class="scan-beam"></div>
@@ -283,7 +241,7 @@
           </div>
           <h3>Awaiting Optical Sample</h3>
           <p>
-            Select any of the 6 one-click waste samples or drop your own photo. TensorFlow.js MobileNet will analyze material cues and route it through our 9-stream precision ontology.
+            Select any of the one-click waste samples or drop your own photo. TensorFlow.js MobileNet will analyze material cues and route it through our 9-stream precision ontology.
           </p>
           <div class="standby-pillars">
             <span class="pillar-chip" style="color: #047857;">● Biodegradable</span>
